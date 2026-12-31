@@ -1,0 +1,103 @@
+{
+  "id": "io.github.trithucnen-max.voice-content",
+  "name": "Zagi Voice → Content",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minZagiVersion": "4.0.0",
+  "description": "Biến bản chép lời cuộc gọi CSKH thành nội dung bán hàng: tự ẩn thông tin cá nhân (PII), rút FAQ thật, trích nỗi đau/insight khách hàng và soạn kịch bản video ngắn 30–60s lưu thẳng vào ERP Note.",
+  "author": "Zagi Community",
+  "homepage": "https://github.com/trithucnen-max/zagi-voice-content",
+  "icon": "icon.svg",
+  "runtime": "local",
+  "permissions": [
+    "ui:pages",
+    "ui:chat-panel",
+    "storage",
+    "system:programs",
+    "chat:read",
+    "erp:write",
+    "workflow:nodes"
+  ],
+  "ui": {
+    "entry": "ui/page.html"
+  },
+  "backend": {
+    "entry": "backend/index.js"
+  },
+  "contributes": {
+    "pages": [
+      {
+        "id": "home",
+        "title": "Voice → Content",
+        "path": "ui/page.html"
+      }
+    ],
+    "chatPanels": [
+      {
+        "id": "voice-content-panel",
+        "title": "Nội dung từ gọi",
+        "path": "ui/chat-panel.html",
+        "width": 320
+      }
+    ],
+    "workflowNodes": [
+      {
+        "type": "voice-content.maskPii",
+        "label": "Ẩn thông tin cá nhân (PII)",
+        "group": "Voice → Content",
+        "description": "Che số điện thoại, email, CCCD/CMND và số tài khoản ngân hàng trong bản chép lời cuộc gọi.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "title": "Văn bản cần ẩn PII", "default": "{{ $node.text }}", "x-template": true }
+          }
+        },
+        "outputs": [
+          { "name": "maskedText", "label": "Văn bản đã ẩn PII" },
+          { "name": "redactedCount", "label": "Số mục đã ẩn" }
+        ]
+      },
+      {
+        "type": "voice-content.extractFaq",
+        "label": "Rút FAQ & Insight khách hàng",
+        "group": "Voice → Content",
+        "description": "Trích câu hỏi thường gặp (FAQ) và điểm đau/nhu cầu khách hàng từ nội dung cuộc gọi.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "title": "Bản chép lời", "default": "{{ $node.maskedText }}", "x-template": true },
+            "maskPii": { "type": "boolean", "title": "Tự động ẩn PII trước khi xử lý", "default": true }
+          }
+        },
+        "outputs": [
+          { "name": "faqs", "label": "Danh sách FAQ" },
+          { "name": "insights", "label": "Danh sách insight" },
+          { "name": "engine", "label": "Nguồn tạo (ai | rule)" }
+        ]
+      },
+      {
+        "type": "voice-content.draftShortScript",
+        "label": "Soạn kịch bản video ngắn 30–60s",
+        "group": "Voice → Content",
+        "description": "Biến cuộc gọi thành kịch bản TikTok/Reels/Shorts theo cấu trúc Hook → Nội dung → CTA.",
+        "configSchema": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "title": "Bản chép lời", "default": "{{ $node.maskedText }}", "x-template": true },
+            "topic": { "type": "string", "title": "Chủ đề (tuỳ chọn)", "default": "", "x-template": true }
+          }
+        },
+        "outputs": [
+          { "name": "script", "label": "Kịch bản video ngắn" },
+          { "name": "engine", "label": "Nguồn tạo (ai | rule)" }
+        ]
+      }
+    ],
+    "routes": [
+      { "method": "GET",  "path": "/status",       "scope": "any" },
+      { "method": "POST", "path": "/mask-pii",     "scope": "chat:read" },
+      { "method": "POST", "path": "/extract-faq",  "scope": "chat:read" },
+      { "method": "POST", "path": "/draft-script", "scope": "chat:read" }
+    ]
+  }
+}
