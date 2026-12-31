@@ -43,3 +43,26 @@ test('extractFaqRuleBased finds customer questions and insights', () => {
   assert.ok(res.faqs[0].q.includes('bảo hành'));
   assert.ok(res.insights.length >= 1);
 });
+
+test('listCallTranscripts requires zagiApiKey and parses Call Transcriber payload', async () => {
+  await assert.rejects(() => backend.commands.listCallTranscripts({}, {}));
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      recordings: [
+        { displayName: 'Anh_Huu_30_12_2026', transcript: 'Xin chào', durationSec: 70, filePath: '/tmp/a.webm' },
+        { displayName: 'Chua_chep', transcript: '', summary: '' },
+      ],
+    }),
+  });
+  try {
+    const res = await backend.commands.listCallTranscripts({}, {
+      zagi: { settings: { getAll: async () => ({ zagiApiUrl: 'http://127.0.0.1:9900', zagiApiKey: 'zgk_test' }) } },
+    });
+    assert.equal(res.count, 1);
+    assert.equal(res.items[0].displayName, 'Anh_Huu_30_12_2026');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

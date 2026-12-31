@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const { copySafe } = window.VoiceContentUI;
+  const { copySafe, escapeHtml } = window.VoiceContentUI;
   const $ = id => document.getElementById(id);
   let lastOutput = '';
   let lastTitle = 'Nội dung từ cuộc gọi';
@@ -52,7 +52,37 @@
     show(`FAQ KHÁCH HÀNG:\n${faqs || '(chưa có)'}\n\nINSIGHT / ĐIỂM ĐAU:\n${insights || '(chưa có)'}`, 'FAQ & Insight từ cuộc gọi');
   }
 
+  let syncedCalls = [];
+
   window.zagi.ready(() => {
+    $('btnSyncCalls').onclick = async () => {
+      $('status').textContent = 'Đang đồng bộ từ Call Transcriber…';
+      try {
+        const res = await call('listCallTranscripts');
+        syncedCalls = Array.isArray(res.items) ? res.items : [];
+        const sel = $('callSelect');
+        if (!syncedCalls.length) {
+          sel.style.display = 'none';
+          $('status').textContent = 'Chưa có bản chép lời nào bên Call Transcriber.';
+          return;
+        }
+        sel.innerHTML = '<option value="">-- Chọn bản chép lời đã đồng bộ --</option>'
+          + syncedCalls.map((c, i) => `<option value="${i}">${escapeHtml(c.displayName)}${c.durationSec ? ` (${Math.round(c.durationSec)}s)` : ''}</option>`).join('');
+        sel.style.display = 'block';
+        $('status').textContent = `Đã đồng bộ ${syncedCalls.length} bản chép lời.`;
+      } catch (e) {
+        $('status').textContent = e.message || String(e);
+      }
+    };
+    $('callSelect').onchange = () => {
+      const idx = $('callSelect').value;
+      if (idx === '') return;
+      const item = syncedCalls[Number(idx)];
+      if (!item) return;
+      $('srcText').value = item.transcript || item.summary || '';
+      lastTitle = `Nội dung từ cuộc gọi: ${item.displayName}`;
+      $('status').textContent = `Đã nạp bản chép lời: ${item.displayName}`;
+    };
     $('btnMask').onclick = async () => {
       const res = await call('maskPii', { text: $('srcText').value });
       $('srcText').value = res.maskedText;

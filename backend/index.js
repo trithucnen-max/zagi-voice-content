@@ -16,6 +16,37 @@ const commands = {
     return { ok: true, jobsRunning: [...jobs.values()].filter(j => j.status === 'running').length };
   },
 
+  async listCallTranscripts(_params = {}, ctx) {
+    const s = ctx && ctx.zagi && ctx.zagi.settings && typeof ctx.zagi.settings.getAll === 'function'
+      ? (await ctx.zagi.settings.getAll()) || {}
+      : {};
+    const baseUrl = String(s.zagiApiUrl || 'http://127.0.0.1:9900').replace(/\/+$/, '');
+    const apiKey = String(s.zagiApiKey || '').trim();
+    if (!apiKey) {
+      throw new Error('Chưa nhập Zagi API Key (zgk_...) trong phần Cài đặt của plugin Zagi Voice → Content.');
+    }
+    const url = `${baseUrl}/api/v1/plugins/io.github.trithucnen-max.call-transcriber/recordings`;
+    const res = await globalThis.fetch(url, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || data.message || `Không đồng bộ được từ Call Transcriber (HTTP ${res.status}).`);
+    }
+    const list = Array.isArray(data.recordings) ? data.recordings : (Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []));
+    const items = list
+      .filter(r => r && (r.transcript || r.summary))
+      .map(r => ({
+        id: String(r.filePath || r.id || r.displayName || ''),
+        displayName: String(r.displayName || r.fileName || r.filePath || 'Cuộc gọi'),
+        transcript: String(r.transcript || ''),
+        summary: String(r.summary || ''),
+        durationSec: Number(r.durationSec) || 0,
+        filePath: String(r.filePath || ''),
+      }));
+    return { ok: true, items, count: items.length };
+  },
+
   maskPii(params = {}) {
     return maskPiiText(params.text || '');
   },

@@ -1,6 +1,6 @@
 {
   "name": "zagi-voice-content",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Zagi 4 plugin converting call transcripts into PII-scrubbed FAQs, customer insights, and short video scripts.",
   "license": "MIT",
