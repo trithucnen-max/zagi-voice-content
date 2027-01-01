@@ -1,5 +1,7 @@
 # Zagi Voice → Content
 
+> **Trạng thái: Beta** — Tính năng đang tiếp tục hoàn thiện. Mọi góp ý hoặc báo lỗi vui lòng gửi về email: **dinhthuyduong86@gmail.com**.
+
 Plugin biến **bản chép lời cuộc gọi CSKH** (từ `Zagi Call Transcriber` hoặc dán trực tiếp) thành tài sản marketing dùng được ngay: **tự ẩn thông tin cá nhân (PII)**, **rút FAQ & Insight khách hàng**, và **soạn kịch bản video ngắn 30–50 giây**.
 
 - **Plugin ID:** `io.github.trithucnen-max.voice-content`
